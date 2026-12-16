@@ -1,0 +1,4 @@
+Model,Silhouette_Score,Davies_Bouldin_Index,Calinski_Harabasz_Index
+K-Means,0.2844,1.2499,83.75
+Hierarchical (Ward),0.2451,1.3508,75.83
+Gaussian Mixture (GMM),0.1955,1.4268,72.4
