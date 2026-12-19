@@ -12,3 +12,11 @@ Aplikasi analitik interaktif berbasis **Streamlit**, **Plotly**, dan **Scikit-Le
 ```bash
 pip install -r requirements.txt
 streamlit run app.py
+
+## 👥 Group 13
+
+| No | Nama | NRP |
+| :---: | :--- | :---: |
+| 1 | Prasasti Ratu Kinasih | 5003241041 |
+| 2 | Nazhira Alifa Prasetya | 5003241052 |
+| 3 | Gregorius Sebastian Maitimo | 5003241100 |
