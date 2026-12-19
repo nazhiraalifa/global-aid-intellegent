@@ -648,6 +648,34 @@ with tab2:
     )
     st.plotly_chart(fig_box, use_container_width=True)
 
+    # PCA 3D Interactive Scatter Plot
+    st.markdown("#### 🧊 Visualisasi Klaster 3D (PCA: PC1, PC2, PC3)")
+    fig_pca_3d = px.scatter_3d(
+        df_filtered,
+        x="PC1",
+        y="PC2",
+        z="PC3",
+        color="cluster_label",
+        hover_name="country",
+        hover_data={"gdpp": ":$,.0f", "child_mort": ":.1f", "income": ":$,.0f"},
+        color_discrete_map=CLUSTER_COLORS,
+        opacity=0.85,
+    )
+    fig_pca_3d.update_traces(marker=dict(size=5))
+    fig_pca_3d.update_layout(
+        height=520,
+        margin=dict(l=0, r=0, t=10, b=0),
+        paper_bgcolor="rgba(0,0,0,0)",
+        font=dict(color="#e2e8f0"),
+        scene=dict(
+            xaxis=dict(backgroundcolor="rgba(15,23,42,0.5)", gridcolor="rgba(148,163,184,0.2)"),
+            yaxis=dict(backgroundcolor="rgba(15,23,42,0.5)", gridcolor="rgba(148,163,184,0.2)"),
+            zaxis=dict(backgroundcolor="rgba(15,23,42,0.5)", gridcolor="rgba(148,163,184,0.2)"),
+        ),
+        legend=dict(orientation="h", y=1.02, x=0.5, xanchor="center", title=None),
+    )
+    st.plotly_chart(fig_pca_3d, use_container_width=True)
+    
     # Tabel Interaktif + Download CSV
     st.markdown(f"#### 📋 Tabel Data Negara ({len(df_filtered)} Negara Ditampilkan)")
     display_cols = ["country", "cluster_label"] + FEATURES
