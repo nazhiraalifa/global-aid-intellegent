@@ -729,7 +729,26 @@ with tab3:
         st.caption(
             "Catatan: Silhouette Score makin tinggi makin baik; Davies-Bouldin Index makin rendah makin baik."
         )
-
+# Grafik Khusus Calinski-Harabasz Index (Skala Ratusan)
+    st.markdown("#### 📈 Calinski-Harabasz Index per Model")
+    fig_chi = px.bar(
+        model_comp_df,
+        x="Model",
+        y="Calinski_Harabasz_Index",
+        color="Model",
+        text_auto=".2f",
+        color_discrete_sequence=["#0ea5e9", "#14b8a6", "#f59e0b"],
+    )
+    fig_chi.update_layout(
+        height=340,
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(15,23,42,0.5)",
+        font=dict(color="#e2e8f0"),
+        showlegend=False,
+        xaxis_title="",
+        yaxis_title="Calinski-Harabasz Score (Makin Tinggi Makin Baik)",
+    )
+    st.plotly_chart(fig_chi, use_container_width=True)
     with mcol2:
         st.markdown("#### 📉 PCA Explained Variance (Scree Plot)")
         fig_pca = go.Figure()
