@@ -12,6 +12,7 @@ Aplikasi analitik interaktif berbasis **Streamlit**, **Plotly**, dan **Scikit-Le
 ```bash
 pip install -r requirements.txt
 streamlit run app.py
+```
 
 ## 👥 Group 13
 
