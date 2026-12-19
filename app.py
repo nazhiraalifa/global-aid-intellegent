@@ -275,7 +275,44 @@ st.markdown(
     """,
     unsafe_allow_html=True,
 )
+# ==============================================================================
+# 3B. GLOBAL KPI CARDS (SELALU TAMPIL DI ATAS TAB)
+# ==============================================================================
+total_countries = len(df)
+priority_df = df[df["cluster_label"] == "Prioritas Bantuan Tinggi"]
+n_priority = len(priority_df)
+avg_gdpp_priority = priority_df["gdpp"].mean()
+best_sil = model_comp_df.iloc[0]["Silhouette_Score"]
+best_model_lbl = model_comp_df.iloc[0]["Model"]
 
+k1, k2, k3, k4 = st.columns(4)
+with k1:
+    st.markdown(
+        f"""<div class="glass-card"><div class="kpi-label">Total Negara Dianalisis</div>
+        <div class="kpi-value">{total_countries}</div><div class="kpi-sub">100% Cakupan Dataset</div></div>""",
+        unsafe_allow_html=True,
+    )
+with k2:
+    st.markdown(
+        f"""<div class="glass-card"><div class="kpi-label">Prioritas Bantuan Tinggi</div>
+        <div class="kpi-value" style="color:#fb7185;">{n_priority} Negara</div>
+        <div class="kpi-sub">{(n_priority/total_countries)*100:.1f}% dari total negara</div></div>""",
+        unsafe_allow_html=True,
+    )
+with k3:
+    st.markdown(
+        f"""<div class="glass-card"><div class="kpi-label">Rata-rata GDPP Prioritas</div>
+        <div class="kpi-value">${avg_gdpp_priority:,.0f}</div>
+        <div class="kpi-sub">USD per kapita / tahun</div></div>""",
+        unsafe_allow_html=True,
+    )
+with k4:
+    st.markdown(
+        f"""<div class="glass-card"><div class="kpi-label">Silhouette Terbaik ({best_model_lbl})</div>
+        <div class="kpi-value" style="color:#34d399;">{best_sil:.4f}</div>
+        <div class="kpi-sub">Evaluasi Klasterisasi k=3</div></div>""",
+        unsafe_allow_html=True,
+    )
 # ==============================================================================
 # 4. NAVIGATION TABS
 # ==============================================================================
@@ -495,43 +532,6 @@ with tab1:
 # TAB 2: ANALISIS SELURUH NEGARA (GLOBAL OVERVIEW & EDA)
 # ==============================================================================
 with tab2:
-    # KPI Global
-    total_countries = len(df)
-    priority_df = df[df["cluster_label"] == "Prioritas Bantuan Tinggi"]
-    n_priority = len(priority_df)
-    avg_gdpp_priority = priority_df["gdpp"].mean()
-    best_sil = model_comp_df.iloc[0]["Silhouette_Score"]
-    best_model_lbl = model_comp_df.iloc[0]["Model"]
-
-    k1, k2, k3, k4 = st.columns(4)
-    with k1:
-        st.markdown(
-            f"""<div class="glass-card"><div class="kpi-label">Total Negara Dianalisis</div>
-            <div class="kpi-value">{total_countries}</div><div class="kpi-sub">100% Cakupan Dataset</div></div>""",
-            unsafe_allow_html=True,
-        )
-    with k2:
-        st.markdown(
-            f"""<div class="glass-card"><div class="kpi-label">Prioritas Bantuan Tinggi</div>
-            <div class="kpi-value" style="color:#fb7185;">{n_priority} Negara</div>
-            <div class="kpi-sub">{(n_priority/total_countries)*100:.1f}% dari total negara</div></div>""",
-            unsafe_allow_html=True,
-        )
-    with k3:
-        st.markdown(
-            f"""<div class="glass-card"><div class="kpi-label">Rata-rata GDPP Prioritas</div>
-            <div class="kpi-value">${avg_gdpp_priority:,.0f}</div>
-            <div class="kpi-sub">USD per kapita / tahun</div></div>""",
-            unsafe_allow_html=True,
-        )
-    with k4:
-        st.markdown(
-            f"""<div class="glass-card"><div class="kpi-label">Silhouette Terbaik ({best_model_lbl})</div>
-            <div class="kpi-value" style="color:#34d399;">{best_sil:.4f}</div>
-            <div class="kpi-sub">Evaluasi Klasterisasi k=3</div></div>""",
-            unsafe_allow_html=True,
-        )
-
     # Filter Interaktif
     st.markdown("#### 🎛️ Filter Global")
     fcol1, fcol2, fcol3 = st.columns([1.4, 1.0, 1.0])
