@@ -151,7 +151,7 @@ FEATURES = [
 ]
 
 FEATURE_LABELS = {
-    "child_mort": "Child Mortality (per 1.000)",
+    "child_mort": "Child Mortality (per 1,000)",
     "exports": "Exports (% GDP)",
     "health": "Health Spending (% GDP)",
     "imports": "Imports (% GDP)",
@@ -162,30 +162,43 @@ FEATURE_LABELS = {
     "gdpp": "GDP per Capita (USD)",
 }
 
+# Automatically maps Indonesian labels from existing CSV/PKL artifacts to English
+LABEL_MAP = {
+    "Prioritas Bantuan Tinggi": "High Aid Priority",
+    "Negara Berkembang": "Developing Nations",
+    "Negara Maju": "Developed Nations",
+}
+
+CLUSTER_ORDER = [
+    "High Aid Priority",
+    "Developing Nations",
+    "Developed Nations",
+]
+
 CLUSTER_COLORS = {
-    "Prioritas Bantuan Tinggi": "#f43f5e",
-    "Negara Berkembang": "#f59e0b",
-    "Negara Maju": "#10b981",
+    "High Aid Priority": "#f43f5e",
+    "Developing Nations": "#f59e0b",
+    "Developed Nations": "#10b981",
 }
 
 CLUSTER_BADGE_CLASS = {
-    "Prioritas Bantuan Tinggi": "badge-high",
-    "Negara Berkembang": "badge-mid",
-    "Negara Maju": "badge-low",
+    "High Aid Priority": "badge-high",
+    "Developing Nations": "badge-mid",
+    "Developed Nations": "badge-low",
 }
 
 CLUSTER_RECOMMENDATIONS = {
-    "Prioritas Bantuan Tinggi": (
-        "Membutuhkan intervensi bantuan finansial segera dari HELP International, "
-        "terutama untuk layanan kesehatan ibu-anak, sanitasi dasar, dan penguatan ekonomi mikro."
+    "High Aid Priority": (
+        "Requires immediate financial aid intervention from HELP International, "
+        "particularly for maternal and child healthcare, basic sanitation, and microeconomic strengthening."
     ),
-    "Negara Berkembang": (
-        "Prioritas menengah. Cocok untuk program bantuan teknis, pendidikan, "
-        "dan penguatan infrastruktur jangka menengah guna mencegah kerentanan ekonomi."
+    "Developing Nations": (
+        "Medium priority. Suitable for technical assistance programs, education initiatives, "
+        "and mid-term infrastructure development to prevent economic vulnerability."
     ),
-    "Negara Maju": (
-        "Mandiri secara ekonomi dan kesehatan. Tidak menjadi target dana bantuan darurat; "
-        "berpotensi menjadi negara mitra donor."
+    "Developed Nations": (
+        "Economically and medically self-sufficient. Not a target for emergency aid funds; "
+        "potential partner donor nation."
     ),
 }
 
@@ -196,6 +209,12 @@ def load_datasets():
     df_m = pd.read_csv("model_comparison.csv")
     df_p = pd.read_csv("cluster_profile.csv")
     df_v = pd.read_csv("pca_variance.csv")
+
+    if "cluster_label" in df_c.columns:
+        df_c["cluster_label"] = df_c["cluster_label"].replace(LABEL_MAP)
+    if "cluster_label" in df_p.columns:
+        df_p["cluster_label"] = df_p["cluster_label"].replace(LABEL_MAP)
+
     return df_c, df_m, df_p, df_v
 
 
@@ -237,7 +256,8 @@ def predict_new_country(pipeline_obj: dict, input_dict: dict):
             key=lambda k: float(np.linalg.norm(arr_scaled[0] - centroids[k])),
         )
 
-    label = pipeline_obj["id_to_label"][cid]
+    raw_label = pipeline_obj["id_to_label"][cid]
+    label = LABEL_MAP.get(raw_label, raw_label)
     return cid, label
 
 
@@ -246,16 +266,16 @@ try:
     pipeline = load_pipeline()
 except FileNotFoundError as e:
     st.error(
-        f"File artefak tidak ditemukan: {e}. Pastikan Anda sudah menjalankan notebook "
-        "dan mengunggah seluruh file CSV serta `kmeans_pipeline.pkl` ke folder yang sama dengan `app.py`."
+        f"Artifact file not found: {e}. Please ensure you have run the notebook "
+        "and uploaded all CSV files along with `kmeans_pipeline.pkl` into the same directory as `app.py`."
     )
     st.stop()
 
-# Inisialisasi session state untuk negara terpilih
+# Initialize session state for the selected country
 if "selected_country" not in st.session_state:
     default_c = (
-        df[df["cluster_label"] == "Prioritas Bantuan Tinggi"]["country"].iloc[0]
-        if (df["cluster_label"] == "Prioritas Bantuan Tinggi").any()
+        df[df["cluster_label"] == "High Aid Priority"]["country"].iloc[0]
+        if (df["cluster_label"] == "High Aid Priority").any()
         else df["country"].iloc[0]
     )
     st.session_state["selected_country"] = default_c
@@ -268,18 +288,19 @@ st.markdown(
     <div class="hero-banner">
         <h1 class="hero-title">🌍 Global Aid Intelligence — Interactive Socio-Economic Atlas</h1>
         <p class="hero-subtitle">
-            Sistem Pendukung Keputusan Berbasis Unsupervised Machine Learning untuk Pemetaan Prioritas
-            Bantuan Finansial HELP International (167 Negara &amp; 9 Indikator Sosial-Ekonomi).
+            Unsupervised Machine Learning Decision Support System for Mapping HELP International
+            Financial Aid Priorities (167 Countries &amp; 9 Socio-Economic Indicators).
         </p>
     </div>
     """,
     unsafe_allow_html=True,
 )
+
 # ==============================================================================
-# 3B. GLOBAL KPI CARDS (SELALU TAMPIL DI ATAS TAB)
+# 3B. GLOBAL KPI CARDS (ALWAYS VISIBLE ABOVE TABS)
 # ==============================================================================
 total_countries = len(df)
-priority_df = df[df["cluster_label"] == "Prioritas Bantuan Tinggi"]
+priority_df = df[df["cluster_label"] == "High Aid Priority"]
 n_priority = len(priority_df)
 avg_gdpp_priority = priority_df["gdpp"].mean()
 best_sil = model_comp_df.iloc[0]["Silhouette_Score"]
@@ -288,66 +309,67 @@ best_model_lbl = model_comp_df.iloc[0]["Model"]
 k1, k2, k3, k4 = st.columns(4)
 with k1:
     st.markdown(
-        f"""<div class="glass-card"><div class="kpi-label">Total Negara Dianalisis</div>
-        <div class="kpi-value">{total_countries}</div><div class="kpi-sub">100% Cakupan Dataset</div></div>""",
+        f"""<div class="glass-card"><div class="kpi-label">Total Countries Analyzed</div>
+        <div class="kpi-value">{total_countries}</div><div class="kpi-sub">100% Dataset Coverage</div></div>""",
         unsafe_allow_html=True,
     )
 with k2:
     st.markdown(
-        f"""<div class="glass-card"><div class="kpi-label">Prioritas Bantuan Tinggi</div>
-        <div class="kpi-value" style="color:#fb7185;">{n_priority} Negara</div>
-        <div class="kpi-sub">{(n_priority/total_countries)*100:.1f}% dari total negara</div></div>""",
+        f"""<div class="glass-card"><div class="kpi-label">High Aid Priority</div>
+        <div class="kpi-value" style="color:#fb7185;">{n_priority} Countries</div>
+        <div class="kpi-sub">{(n_priority/total_countries)*100:.1f}% of total countries</div></div>""",
         unsafe_allow_html=True,
     )
 with k3:
     st.markdown(
-        f"""<div class="glass-card"><div class="kpi-label">Rata-rata GDPP Prioritas</div>
+        f"""<div class="glass-card"><div class="kpi-label">Avg Priority GDPP</div>
         <div class="kpi-value">${avg_gdpp_priority:,.0f}</div>
-        <div class="kpi-sub">USD per kapita / tahun</div></div>""",
+        <div class="kpi-sub">USD per capita / year</div></div>""",
         unsafe_allow_html=True,
     )
 with k4:
     st.markdown(
-        f"""<div class="glass-card"><div class="kpi-label">Silhouette Terbaik ({best_model_lbl})</div>
+        f"""<div class="glass-card"><div class="kpi-label">Best Silhouette ({best_model_lbl})</div>
         <div class="kpi-value" style="color:#34d399;">{best_sil:.4f}</div>
-        <div class="kpi-sub">Evaluasi Klasterisasi k=3</div></div>""",
+        <div class="kpi-sub">Clustering Evaluation (k=3)</div></div>""",
         unsafe_allow_html=True,
     )
+
 # ==============================================================================
 # 4. NAVIGATION TABS
 # ==============================================================================
 tab1, tab2, tab3, tab4 = st.tabs(
     [
-        "🌍 Peta Dunia & Inspektor Negara",
-        "🌐 Analisis Seluruh Negara (EDA)",
-        "🏆 Evaluasi & Perbandingan Model",
-        "🧪 Simulasi Klasifikasi Negara Baru",
+        "🌍 World Map & Country Inspector",
+        "🌐 Global Analysis (EDA)",
+        "🏆 Model Evaluation & Comparison",
+        "🧪 New Country Classification Simulator",
     ]
 )
 
 # ==============================================================================
-# TAB 1: PETA DUNIA & INSPEKTOR NEGARA
+# TAB 1: WORLD MAP & COUNTRY INSPECTOR
 # ==============================================================================
 with tab1:
     ctrl_col1, ctrl_col2 = st.columns([1.2, 2.0])
     with ctrl_col1:
         explore_mode = st.radio(
-            "Mode Eksplorasi Negara:",
-            ["Klik Langsung di Peta Dunia", "Ketik / Cari Nama Negara"],
+            "Country Exploration Mode:",
+            ["Click Directly on World Map", "Type / Search Country Name"],
             horizontal=True,
         )
     with ctrl_col2:
         country_list = sorted(df["country"].unique().tolist())
-        if explore_mode == "Ketik / Cari Nama Negara":
+        if explore_mode == "Type / Search Country Name":
             chosen_from_box = st.selectbox(
-                "Cari & Pilih Negara (167 Negara):",
+                "Search & Select Country (167 Countries):",
                 options=country_list,
                 index=country_list.index(st.session_state["selected_country"]),
             )
             st.session_state["selected_country"] = chosen_from_box
         else:
             st.info(
-                "💡 Klik langsung salah satu negara pada peta di bawah untuk membuka inspektor detailnya secara real-time."
+                "💡 Click directly on any country on the map below to open its detailed inspector in real time."
             )
 
     fig_map = px.choropleth(
@@ -365,13 +387,7 @@ with tab1:
             "life_expec": ":.1f",
         },
         color_discrete_map=CLUSTER_COLORS,
-        category_orders={
-            "cluster_label": [
-                "Prioritas Bantuan Tinggi",
-                "Negara Berkembang",
-                "Negara Maju",
-            ]
-        },
+        category_orders={"cluster_label": CLUSTER_ORDER},
     )
     fig_map.update_layout(
         height=490,
@@ -408,15 +424,15 @@ with tab1:
         key="world_map_selector",
     )
 
-    # Tangkap klik negara pada peta jika mode klik aktif
-    if explore_mode == "Klik Langsung di Peta Dunia" and map_event:
+    # Capture country click on the map when click mode is active
+    if explore_mode == "Click Directly on World Map" and map_event:
         points = map_event.get("selection", {}).get("points", [])
         if points:
             cd = points[0].get("customdata")
             if cd and len(cd) > 0 and cd[0] in country_list:
                 st.session_state["selected_country"] = cd[0]
 
-    # Panel Detail Negara Terpilih
+    # Selected Country Detail Panel
     sel_name = st.session_state["selected_country"]
     row = df[df["country"] == sel_name].iloc[0]
     c_label = row["cluster_label"]
@@ -426,7 +442,7 @@ with tab1:
     if "aid_allocation_usd" in df.columns and row["aid_allocation_usd"] > 0:
         aid_text = (
             f"<br><span style='color:#5eead4; font-weight:700;'>"
-            f"💰 Estimasi Alokasi Dana Top-15: ${row['aid_allocation_usd']:,.0f} USD "
+            f"💰 Estimated Top-15 Aid Allocation: ${row['aid_allocation_usd']:,.0f} USD "
             f"(Vulnerability Index: {row['vulnerability_index']:.1f}/100)</span>"
         )
 
@@ -435,13 +451,13 @@ with tab1:
         <div class="glass-card">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
                 <div>
-                    <span class="kpi-label">Inspektor Negara Terpilih</span>
+                    <span class="kpi-label">Selected Country Inspector</span>
                     <h2 style="margin:2px 0 6px 0; color:#f8fafc;">{sel_name}</h2>
                 </div>
                 <span class="badge {badge_cls}">{c_label}</span>
             </div>
             <p style="color:#cbd5e1; margin:8px 0 0 0; font-size:0.94rem;">
-                <b>Rekomendasi Kebijakan:</b> {CLUSTER_RECOMMENDATIONS[c_label]}{aid_text}
+                <b>Policy Recommendation:</b> {CLUSTER_RECOMMENDATIONS[c_label]}{aid_text}
             </p>
         </div>
         """,
@@ -451,21 +467,21 @@ with tab1:
     detail_left, detail_right = st.columns([1.35, 1.0])
 
     with detail_left:
-        st.markdown("#### 📊 Profil 9 Indikator vs Rata-Rata Dunia")
+        st.markdown("#### 📊 9-Indicator Profile vs. Global Average")
         world_means = df[FEATURES].mean()
         grid_cols = st.columns(3)
         for idx, col in enumerate(FEATURES):
             val = float(row[col])
             w_mean = float(world_means[col])
             delta_val = val - w_mean
-            # Untuk child_mort, inflation, total_fer: lebih rendah lebih baik
+            # For child_mort, inflation, total_fer: lower is better
             delta_color = "inverse" if col in ["child_mort", "inflation", "total_fer"] else "normal"
             if col in ["gdpp", "income"]:
                 val_str = f"${val:,.0f}"
-                delta_str = f"{delta_val:+,.0f} vs dunia"
+                delta_str = f"{delta_val:+,.0f} vs world"
             else:
                 val_str = f"{val:.2f}"
-                delta_str = f"{delta_val:+.2f} vs dunia"
+                delta_str = f"{delta_val:+.2f} vs world"
 
             with grid_cols[idx % 3]:
                 st.metric(
@@ -476,7 +492,7 @@ with tab1:
                 )
 
     with detail_right:
-        st.markdown("#### 🕸️ Radar Profil (Skala Normalisasi 0–100)")
+        st.markdown("#### 🕸️ Profile Radar (Normalized 0–100 Scale)")
         cluster_means = df[df["cluster_label"] == c_label][FEATURES].mean().to_dict()
         world_means_dict = world_means.to_dict()
         country_dict = {f: float(row[f]) for f in FEATURES}
@@ -501,7 +517,7 @@ with tab1:
                 r=r_cluster + [r_cluster[0]],
                 theta=theta_labels + [theta_labels[0]],
                 fill="none",
-                name=f"Rata-rata {c_label}",
+                name=f"{c_label} Avg",
                 line=dict(color="#38bdf8", width=2, dash="dash"),
             )
         )
@@ -510,7 +526,7 @@ with tab1:
                 r=r_world + [r_world[0]],
                 theta=theta_labels + [theta_labels[0]],
                 fill="none",
-                name="Rata-rata Dunia",
+                name="Global Avg",
                 line=dict(color="#94a3b8", width=1.8, dash="dot"),
             )
         )
@@ -529,24 +545,24 @@ with tab1:
         st.plotly_chart(fig_radar_single, use_container_width=True)
 
 # ==============================================================================
-# TAB 2: ANALISIS SELURUH NEGARA (GLOBAL OVERVIEW & EDA)
+# TAB 2: GLOBAL OVERVIEW & EDA
 # ==============================================================================
 with tab2:
-    # Filter Interaktif
-    st.markdown("#### 🎛️ Filter Global")
+    # Interactive Filters
+    st.markdown("#### 🎛️ Global Filters")
     fcol1, fcol2, fcol3 = st.columns([1.4, 1.0, 1.0])
     with fcol1:
         selected_clusters = st.multiselect(
-            "Filter Klaster:",
-            options=["Prioritas Bantuan Tinggi", "Negara Berkembang", "Negara Maju"],
-            default=["Prioritas Bantuan Tinggi", "Negara Berkembang", "Negara Maju"],
+            "Filter by Cluster:",
+            options=CLUSTER_ORDER,
+            default=CLUSTER_ORDER,
         )
     with fcol2:
         gdpp_min, gdpp_max = float(df["gdpp"].min()), float(df["gdpp"].max())
-        gdpp_range = st.slider("Rentang GDPP (USD):", gdpp_min, gdpp_max, (gdpp_min, gdpp_max))
+        gdpp_range = st.slider("GDPP Range (USD):", gdpp_min, gdpp_max, (gdpp_min, gdpp_max))
     with fcol3:
         cm_min, cm_max = float(df["child_mort"].min()), float(df["child_mort"].max())
-        cm_range = st.slider("Rentang Child Mortality:", cm_min, cm_max, (cm_min, cm_max))
+        cm_range = st.slider("Child Mortality Range:", cm_min, cm_max, (cm_min, cm_max))
 
     df_filtered = df[
         (df["cluster_label"].isin(selected_clusters))
@@ -554,14 +570,14 @@ with tab2:
         & (df["child_mort"].between(cm_range[0], cm_range[1]))
     ]
 
-    # Radar Antar-Klaster & Interactive Scatter
+    # Inter-Cluster Radar & Interactive Scatter
     c_eda1, c_eda2 = st.columns([1.0, 1.35])
 
     with c_eda1:
-        st.markdown("#### 🕸️ Perbandingan Profil 3 Klaster")
+        st.markdown("#### 🕸️ 3-Cluster Profile Comparison")
         fig_radar_all = go.Figure()
         theta_lbl = [f.upper() for f in FEATURES]
-        for lbl in ["Prioritas Bantuan Tinggi", "Negara Berkembang", "Negara Maju"]:
+        for lbl in CLUSTER_ORDER:
             sub = df[df["cluster_label"] == lbl]
             if not sub.empty:
                 vals = normalize_for_radar(df, sub[FEATURES].mean().to_dict())
@@ -593,9 +609,9 @@ with tab2:
         st.markdown("#### ✨ Interactive Scatter Plot")
         axis_options = FEATURES + ["PC1", "PC2"]
         sc1, sc2, sc3 = st.columns(3)
-        x_axis = sc1.selectbox("Sumbu X:", axis_options, index=axis_options.index("gdpp"))
-        y_axis = sc2.selectbox("Sumbu Y:", axis_options, index=axis_options.index("child_mort"))
-        size_axis = sc3.selectbox("Ukuran Bubble:", FEATURES, index=FEATURES.index("income"))
+        x_axis = sc1.selectbox("X-Axis:", axis_options, index=axis_options.index("gdpp"))
+        y_axis = sc2.selectbox("Y-Axis:", axis_options, index=axis_options.index("child_mort"))
+        size_axis = sc3.selectbox("Bubble Size:", FEATURES, index=FEATURES.index("income"))
 
         fig_scatter = px.scatter(
             df_filtered,
@@ -605,6 +621,7 @@ with tab2:
             color="cluster_label",
             hover_name="country",
             color_discrete_map=CLUSTER_COLORS,
+            category_orders={"cluster_label": CLUSTER_ORDER},
             opacity=0.85,
         )
         fig_scatter.update_layout(
@@ -617,10 +634,10 @@ with tab2:
         )
         st.plotly_chart(fig_scatter, use_container_width=True)
 
-    # Boxplot Distribusi
-    st.markdown("#### 📦 Distribusi Indikator per Klaster (Boxplot)")
+    # Distribution Boxplot
+    st.markdown("#### 📦 Indicator Distribution by Cluster (Boxplot)")
     box_feat = st.selectbox(
-        "Pilih Indikator untuk Boxplot:",
+        "Select Indicator for Boxplot:",
         options=FEATURES,
         format_func=lambda x: FEATURE_LABELS[x],
     )
@@ -632,9 +649,7 @@ with tab2:
         points="all",
         hover_name="country",
         color_discrete_map=CLUSTER_COLORS,
-        category_orders={
-            "cluster_label": ["Prioritas Bantuan Tinggi", "Negara Berkembang", "Negara Maju"]
-        },
+        category_orders={"cluster_label": CLUSTER_ORDER},
     )
     fig_box.update_layout(
         height=380,
@@ -649,7 +664,7 @@ with tab2:
     st.plotly_chart(fig_box, use_container_width=True)
 
     # PCA 3D Interactive Scatter Plot
-    st.markdown("#### 🧊 Visualisasi Klaster 3D (PCA: PC1, PC2, PC3)")
+    st.markdown("#### 🧊 3D Cluster Visualization (PCA: PC1, PC2, PC3)")
     fig_pca_3d = px.scatter_3d(
         df_filtered,
         x="PC1",
@@ -659,6 +674,7 @@ with tab2:
         hover_name="country",
         hover_data={"gdpp": ":$,.0f", "child_mort": ":.1f", "income": ":$,.0f"},
         color_discrete_map=CLUSTER_COLORS,
+        category_orders={"cluster_label": CLUSTER_ORDER},
         opacity=0.85,
     )
     fig_pca_3d.update_traces(marker=dict(size=5))
@@ -675,9 +691,9 @@ with tab2:
         legend=dict(orientation="h", y=1.02, x=0.5, xanchor="center", title=None),
     )
     st.plotly_chart(fig_pca_3d, use_container_width=True)
-    
-    # Tabel Interaktif + Download CSV
-    st.markdown(f"#### 📋 Tabel Data Negara ({len(df_filtered)} Negara Ditampilkan)")
+
+    # Interactive Data Table + CSV Download
+    st.markdown(f"#### 📋 Country Data Table ({len(df_filtered)} Countries Displayed)")
     display_cols = ["country", "cluster_label"] + FEATURES
     if "aid_allocation_usd" in df_filtered.columns:
         display_cols += ["vulnerability_index", "aid_allocation_usd"]
@@ -685,39 +701,39 @@ with tab2:
     st.dataframe(df_filtered[display_cols], use_container_width=True, height=340)
     csv_bytes = df_filtered[display_cols].to_csv(index=False).encode("utf-8")
     st.download_button(
-        label="⬇️ Download Data Terfilter (CSV)",
+        label="⬇️ Download Filtered Data (CSV)",
         data=csv_bytes,
         file_name="country_clustered_filtered.csv",
         mime="text/csv",
     )
 
 # ==============================================================================
-# TAB 3: EVALUASI & PERBANDINGAN MODEL
+# TAB 3: MODEL EVALUATION & COMPARISON
 # ==============================================================================
 with tab3:
-    st.markdown("#### 🏆 Perbandingan Performa Algoritma Clustering (k = 3)")
+    st.markdown("#### 🏆 Clustering Algorithm Performance Comparison (k = 3)")
     st.dataframe(model_comp_df, use_container_width=True, hide_index=True)
 
-    st.markdown("#### 📊 Perbandingan 3 Metrik Evaluasi")
+    st.markdown("#### 📊 Comparison of 3 Evaluation Metrics")
     metrics_cfg = [
         {
             "col": "Silhouette_Score",
             "title": "Silhouette Score",
-            "note": "↑ Makin tinggi makin baik",
+            "note": "↑ Higher is better",
             "fmt": ".3f",
             "color": "#14b8a6",
         },
         {
             "col": "Davies_Bouldin_Index",
             "title": "Davies-Bouldin Index",
-            "note": "↓ Makin rendah makin baik",
+            "note": "↓ Lower is better",
             "fmt": ".3f",
             "color": "#f59e0b",
         },
         {
             "col": "Calinski_Harabasz_Index",
             "title": "Calinski-Harabasz Index",
-            "note": "↑ Makin tinggi makin baik",
+            "note": "↑ Higher is better",
             "fmt": ".2f",
             "color": "#0ea5e9",
         },
@@ -786,16 +802,16 @@ with tab3:
     st.plotly_chart(fig_pca, use_container_width=True)
 
 # ==============================================================================
-# TAB 4: SIMULASI KLASIFIKASI NEGARA BARU
+# TAB 4: NEW COUNTRY CLASSIFICATION SIMULATOR
 # ==============================================================================
 with tab4:
-    st.markdown("#### 🧪 Simulator Prediksi Klaster Negara Baru")
+    st.markdown("#### 🧪 New Country Cluster Prediction Simulator")
     st.write(
-        "Ubah 9 indikator di bawah atau gunakan tombol preset untuk mensimulasikan profil negara baru secara real-time."
+        "Adjust the 9 indicators below or use the preset buttons to simulate a new country profile in real time."
     )
 
     PRESETS = {
-        "krisis": {
+        "crisis": {
             "child_mort": 115.0,
             "exports": 22.0,
             "health": 5.2,
@@ -806,7 +822,7 @@ with tab4:
             "total_fer": 5.4,
             "gdpp": 680.0,
         },
-        "berkembang": {
+        "developing": {
             "child_mort": 24.0,
             "exports": 38.0,
             "health": 6.4,
@@ -817,7 +833,7 @@ with tab4:
             "total_fer": 2.3,
             "gdpp": 6200.0,
         },
-        "maju": {
+        "developed": {
             "child_mort": 4.2,
             "exports": 52.0,
             "health": 10.5,
@@ -830,16 +846,16 @@ with tab4:
         },
     }
 
-    # 1. Inisialisasi key tiap slider langsung di session_state
+    # 1. Initialize each slider key directly in session_state
     for col in FEATURES:
         slider_key = f"slider_{col}"
         if slider_key not in st.session_state:
             min_v, max_v = float(df[col].min()), float(df[col].max())
             st.session_state[slider_key] = float(
-                np.clip(PRESETS["berkembang"][col], min_v, max_v)
+                np.clip(PRESETS["developing"][col], min_v, max_v)
             )
 
-    # 2. Callback untuk menimpa nilai slider saat tombol preset diklik
+    # 2. Callback to overwrite slider values when a preset button is clicked
     def apply_preset(preset_name: str):
         for col in FEATURES:
             min_v, max_v = float(df[col].min()), float(df[col].max())
@@ -849,22 +865,22 @@ with tab4:
 
     p1, p2, p3 = st.columns(3)
     p1.button(
-        "🚨 Profil Negara Krisis",
+        "🚨 Crisis Nation Profile",
         use_container_width=True,
         on_click=apply_preset,
-        args=("krisis",),
+        args=("crisis",),
     )
     p2.button(
-        "⚖️ Profil Negara Berkembang",
+        "⚖️ Developing Nation Profile",
         use_container_width=True,
         on_click=apply_preset,
-        args=("berkembang",),
+        args=("developing",),
     )
     p3.button(
-        "🌟 Profil Negara Maju",
+        "🌟 Developed Nation Profile",
         use_container_width=True,
         on_click=apply_preset,
-        args=("maju",),
+        args=("developed",),
     )
 
     st.markdown("---")
@@ -874,7 +890,7 @@ with tab4:
         min_v = float(df[col].min())
         max_v = float(df[col].max())
         with s_cols[idx % 3]:
-            # 3. Hapus parameter value= karena nilainya sudah dikontrol via key
+            # 3. Omit value= since the slider state is controlled via key
             sim_inputs[col] = st.slider(
                 FEATURE_LABELS[col],
                 min_value=min_v,
@@ -888,12 +904,12 @@ with tab4:
     st.markdown(
         f"""
         <div class="glass-card" style="margin-top:16px; border-left: 5px solid {CLUSTER_COLORS[pred_label]};">
-            <div class="kpi-label">Hasil Prediksi Real-Time ({pipeline['best_model_name']})</div>
+            <div class="kpi-label">Real-Time Prediction Result ({pipeline['best_model_name']})</div>
             <div style="margin:8px 0;">
                 <span class="badge {pred_badge}" style="font-size:1.05rem; padding:8px 18px;">{pred_label}</span>
             </div>
             <p style="color:#cbd5e1; margin:8px 0 0 0;">
-                <b>Rekomendasi:</b> {CLUSTER_RECOMMENDATIONS[pred_label]}
+                <b>Recommendation:</b> {CLUSTER_RECOMMENDATIONS[pred_label]}
             </p>
         </div>
         """,
