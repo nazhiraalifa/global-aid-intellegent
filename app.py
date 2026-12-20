@@ -824,16 +824,42 @@ with tab4:
         },
     }
 
-    if "sim_values" not in st.session_state:
-        st.session_state["sim_values"] = PRESETS["berkembang"].copy()
+    # 1. Inisialisasi key tiap slider langsung di session_state
+    for col in FEATURES:
+        slider_key = f"slider_{col}"
+        if slider_key not in st.session_state:
+            min_v, max_v = float(df[col].min()), float(df[col].max())
+            st.session_state[slider_key] = float(
+                np.clip(PRESETS["berkembang"][col], min_v, max_v)
+            )
+
+    # 2. Callback untuk menimpa nilai slider saat tombol preset diklik
+    def apply_preset(preset_name: str):
+        for col in FEATURES:
+            min_v, max_v = float(df[col].min()), float(df[col].max())
+            st.session_state[f"slider_{col}"] = float(
+                np.clip(PRESETS[preset_name][col], min_v, max_v)
+            )
 
     p1, p2, p3 = st.columns(3)
-    if p1.button("🚨 Profil Negara Krisis", use_container_width=True):
-        st.session_state["sim_values"] = PRESETS["krisis"].copy()
-    if p2.button("⚖️ Profil Negara Berkembang", use_container_width=True):
-        st.session_state["sim_values"] = PRESETS["berkembang"].copy()
-    if p3.button("🌟 Profil Negara Maju", use_container_width=True):
-        st.session_state["sim_values"] = PRESETS["maju"].copy()
+    p1.button(
+        "🚨 Profil Negara Krisis",
+        use_container_width=True,
+        on_click=apply_preset,
+        args=("krisis",),
+    )
+    p2.button(
+        "⚖️ Profil Negara Berkembang",
+        use_container_width=True,
+        on_click=apply_preset,
+        args=("berkembang",),
+    )
+    p3.button(
+        "🌟 Profil Negara Maju",
+        use_container_width=True,
+        on_click=apply_preset,
+        args=("maju",),
+    )
 
     st.markdown("---")
     sim_inputs = {}
@@ -841,13 +867,12 @@ with tab4:
     for idx, col in enumerate(FEATURES):
         min_v = float(df[col].min())
         max_v = float(df[col].max())
-        default_v = float(np.clip(st.session_state["sim_values"][col], min_v, max_v))
         with s_cols[idx % 3]:
+            # 3. Hapus parameter value= karena nilainya sudah dikontrol via key
             sim_inputs[col] = st.slider(
                 FEATURE_LABELS[col],
                 min_value=min_v,
                 max_value=max_v,
-                value=default_v,
                 key=f"slider_{col}",
             )
 
