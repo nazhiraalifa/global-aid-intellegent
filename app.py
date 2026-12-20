@@ -698,86 +698,92 @@ with tab3:
     st.markdown("#### 🏆 Perbandingan Performa Algoritma Clustering (k = 3)")
     st.dataframe(model_comp_df, use_container_width=True, hide_index=True)
 
-    mcol1, mcol2 = st.columns(2)
+    st.markdown("#### 📊 Perbandingan 3 Metrik Evaluasi")
+    metrics_cfg = [
+        {
+            "col": "Silhouette_Score",
+            "title": "Silhouette Score",
+            "note": "↑ Makin tinggi makin baik",
+            "fmt": ".3f",
+            "color": "#14b8a6",
+        },
+        {
+            "col": "Davies_Bouldin_Index",
+            "title": "Davies-Bouldin Index",
+            "note": "↓ Makin rendah makin baik",
+            "fmt": ".3f",
+            "color": "#f59e0b",
+        },
+        {
+            "col": "Calinski_Harabasz_Index",
+            "title": "Calinski-Harabasz Index",
+            "note": "↑ Makin tinggi makin baik",
+            "fmt": ".2f",
+            "color": "#0ea5e9",
+        },
+    ]
 
-    with mcol1:
-        st.markdown("#### 📊 Grouped Bar Chart Metrik Evaluasi")
-        # Normalisasi skala agar 3 metrik bisa dibandingkan dalam 1 grouped bar chart + nilai asli di hover
-        melted = model_comp_df.melt(
-            id_vars="Model",
-            value_vars=["Silhouette_Score", "Davies_Bouldin_Index"],
-            var_name="Metrik",
-            value_name="Skor",
+    m_cols = st.columns(3)
+    for col_ui, cfg in zip(m_cols, metrics_cfg):
+        with col_ui:
+            fig_m = px.bar(
+                model_comp_df,
+                x="Model",
+                y=cfg["col"],
+                text_auto=cfg["fmt"],
+                color_discrete_sequence=[cfg["color"]],
+            )
+            fig_m.update_traces(textposition="outside")
+            fig_m.update_layout(
+                title=dict(
+                    text=f"{cfg['title']}<br><sup style='color:#94a3b8'>{cfg['note']}</sup>",
+                    x=0.5,
+                    xanchor="center",
+                    font=dict(size=15, color="#f8fafc"),
+                ),
+                height=350,
+                margin=dict(l=15, r=15, t=65, b=20),
+                paper_bgcolor="rgba(0,0,0,0)",
+                plot_bgcolor="rgba(15,23,42,0.5)",
+                font=dict(color="#e2e8f0"),
+                showlegend=False,
+                xaxis_title="",
+                yaxis_title="",
+            )
+            min_val = float(model_comp_df[cfg["col"]].min())
+            max_val = float(model_comp_df[cfg["col"]].max())
+            fig_m.update_yaxes(range=[min(0.0, min_val * 1.15), max_val * 1.18])
+            st.plotly_chart(fig_m, use_container_width=True)
+
+    st.markdown("---")
+    st.markdown("#### 📉 PCA Explained Variance (Scree Plot)")
+    fig_pca = go.Figure()
+    fig_pca.add_trace(
+        go.Bar(
+            x=pca_var_df["Component"],
+            y=pca_var_df["Explained_Variance_Ratio"] * 100,
+            name="Individual Variance (%)",
+            marker_color="#0ea5e9",
         )
-        fig_bar = px.bar(
-            melted,
-            x="Model",
-            y="Skor",
-            color="Metrik",
-            barmode="group",
-            text_auto=".3f",
-            color_discrete_sequence=["#14b8a6", "#f59e0b"],
-        )
-        fig_bar.update_layout(
-            height=390,
-            paper_bgcolor="rgba(0,0,0,0)",
-            plot_bgcolor="rgba(15,23,42,0.5)",
-            font=dict(color="#e2e8f0"),
-            legend=dict(orientation="h", y=1.12, x=0.5, xanchor="center", title=None),
-        )
-        st.plotly_chart(fig_bar, use_container_width=True)
-        st.caption(
-            "Catatan: Silhouette Score makin tinggi makin baik; Davies-Bouldin Index makin rendah makin baik."
-        )
-# Grafik Khusus Calinski-Harabasz Index (Skala Ratusan)
-    st.markdown("#### 📈 Calinski-Harabasz Index per Model")
-    fig_chi = px.bar(
-        model_comp_df,
-        x="Model",
-        y="Calinski_Harabasz_Index",
-        color="Model",
-        text_auto=".2f",
-        color_discrete_sequence=["#0ea5e9", "#14b8a6", "#f59e0b"],
     )
-    fig_chi.update_layout(
-        height=340,
+    fig_pca.add_trace(
+        go.Scatter(
+            x=pca_var_df["Component"],
+            y=pca_var_df["Cumulative_Variance"] * 100,
+            name="Cumulative Variance (%)",
+            mode="lines+markers",
+            line=dict(color="#34d399", width=3),
+        )
+    )
+    fig_pca.update_layout(
+        height=380,
+        yaxis_title="Explained Variance (%)",
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(15,23,42,0.5)",
         font=dict(color="#e2e8f0"),
-        showlegend=False,
-        xaxis_title="",
-        yaxis_title="Calinski-Harabasz Score (Makin Tinggi Makin Baik)",
+        legend=dict(orientation="h", y=1.12, x=0.5, xanchor="center"),
     )
-    st.plotly_chart(fig_chi, use_container_width=True)
-    with mcol2:
-        st.markdown("#### 📉 PCA Explained Variance (Scree Plot)")
-        fig_pca = go.Figure()
-        fig_pca.add_trace(
-            go.Bar(
-                x=pca_var_df["Component"],
-                y=pca_var_df["Explained_Variance_Ratio"] * 100,
-                name="Individual Variance (%)",
-                marker_color="#0ea5e9",
-            )
-        )
-        fig_pca.add_trace(
-            go.Scatter(
-                x=pca_var_df["Component"],
-                y=pca_var_df["Cumulative_Variance"] * 100,
-                name="Cumulative Variance (%)",
-                mode="lines+markers",
-                line=dict(color="#34d399", width=3),
-            )
-        )
-        fig_pca.update_layout(
-            height=390,
-            yaxis_title="Explained Variance (%)",
-            paper_bgcolor="rgba(0,0,0,0)",
-            plot_bgcolor="rgba(15,23,42,0.5)",
-            font=dict(color="#e2e8f0"),
-            legend=dict(orientation="h", y=1.12, x=0.5, xanchor="center"),
-        )
-        st.plotly_chart(fig_pca, use_container_width=True)
+    st.plotly_chart(fig_pca, use_container_width=True)
 
 # ==============================================================================
 # TAB 4: SIMULASI KLASIFIKASI NEGARA BARU
